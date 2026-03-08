@@ -9,6 +9,9 @@ public class DatabaseManager : MonoBehaviour
     private string connectionString;
     private const string DATABASE_NAME = "users.db";
 
+    // Repositorio ORM para usuarios (RA3)
+    public UserRepository UserRepo { get; private set; }
+
     public static DatabaseManager Instance
     {
         get
@@ -115,13 +118,14 @@ public class DatabaseManager : MonoBehaviour
         }
 
         Debug.Log("Database initialized at: " + dbPath);
+
+        // Inicializar repositorio ORM para usuarios (RA3)
+        UserRepo = new UserRepository(dbPath);
+        Debug.Log("[DatabaseManager] UserRepository ORM initialized");
     }
 
     private void InsertInitialData(SqliteConnection connection)
     {
-        // Insertar usuario de prueba
-        InsertUserIfNotExists(connection, "test", "test123");
-
         // Insertar categorías
         InsertCategoryIfNotExists(connection, "Consumibles", "Items que se consumen al usar", "+10% recuperación");
         InsertCategoryIfNotExists(connection, "Armas", "Equipamiento ofensivo", "+5% daño");
@@ -291,105 +295,28 @@ public class DatabaseManager : MonoBehaviour
 
     public bool RegisterUser(string username, string password)
     {
-        if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
-        {
-            Debug.LogError("Username and password cannot be empty");
-            return false;
-        }
-
-        if (password.Length < 8)
-        {
-            Debug.LogError("Password must be at least 8 characters long");
-            return false;
-        }
-
-        try
-        {
-            using (var connection = new SqliteConnection(connectionString))
-            {
-                connection.Open();
-
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText = "INSERT INTO Users (Username, Password) VALUES (@username, @password)";
-                    command.Parameters.AddWithValue("@username", username);
-                    command.Parameters.AddWithValue("@password", password);
-                    command.ExecuteNonQuery();
-                }
-
-                connection.Close();
-            }
-
-            Debug.Log("User registered successfully: " + username);
-            return true;
-        }
-        catch (SqliteException ex)
-        {
-            if (ex.Message.Contains("UNIQUE constraint failed"))
-            {
-                Debug.LogError("User already exists");
-                return false;
-            }
-            Debug.LogError("Error registering user: " + ex.Message);
-            return false;
-        }
+        // Delegar al repositorio ORM (RA3)
+        return UserRepo.RegisterUser(username, password, out _);
     }
 
     public bool LoginUser(string username, string password)
     {
-        if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
-        {
-            Debug.LogError("Username and password cannot be empty");
-            return false;
-        }
+        // Delegar al repositorio ORM (RA3)
+        bool success = UserRepo.LoginUser(username, password, out _);
 
-        try
+        if (success)
         {
-            using (var connection = new SqliteConnection(connectionString))
+            // Guardar datos del usuario en PlayerPrefs para uso posterior
+            var user = UserRepo.GetUserByUsername(username);
+            if (user != null)
             {
-                connection.Open();
-
-                using (var command = connection.CreateCommand())
-                {
-                    command.CommandText = "SELECT UserID, Password FROM Users WHERE Username = @username";
-                    command.Parameters.AddWithValue("@username", username);
-
-                    using (var reader = command.ExecuteReader())
-                    {
-                        if (!reader.Read())
-                        {
-                            Debug.LogError("User not found");
-                            return false;
-                        }
-
-                        int userId = reader.GetInt32(0);
-                        string storedPassword = reader.GetString(1);
-
-                        if (storedPassword == password)
-                        {
-                            Debug.Log("Successful login: " + username);
-
-                            // Guardar datos del usuario en PlayerPrefs para uso posterior
-                            PlayerPrefs.SetInt("CurrentUserId", userId);
-                            PlayerPrefs.SetString("CurrentUsername", username);
-                            PlayerPrefs.Save();
-
-                            return true;
-                        }
-                        else
-                        {
-                            Debug.LogError("Password incorrect");
-                            return false;
-                        }
-                    }
-                }
+                PlayerPrefs.SetInt("CurrentUserId", user.UserId);
+                PlayerPrefs.SetString("CurrentUsername", user.Username);
+                PlayerPrefs.Save();
             }
         }
-        catch (System.Exception ex)
-        {
-            Debug.LogError("Error during login: " + ex.Message);
-            return false;
-        }
+
+        return success;
     }
 
     public bool UserExists(string username)
@@ -415,5 +342,12 @@ public class DatabaseManager : MonoBehaviour
             Debug.LogError("Error checking user: " + ex.Message);
             return false;
         }
+    }
+
+    private void OnApplicationQuit()
+    {
+        // Cerrar conexión ORM al salir
+        UserRepo?.CloseConnection();
+        Debug.Log("[DatabaseManager] UserRepository connection closed");
     }
 }

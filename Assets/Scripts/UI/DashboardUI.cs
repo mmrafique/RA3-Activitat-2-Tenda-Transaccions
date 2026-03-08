@@ -8,7 +8,8 @@ public class DashboardUI : MonoBehaviour
     [Header("UI Elements")]
     [SerializeField] private TMP_Text welcomeText;
     [SerializeField] private Button logoutButton;
-    [SerializeField] private Button inventoryButton; // NUEVO: Botón para abrir inventario
+    [SerializeField] private Button inventoryButton;
+    [SerializeField] private Button userManagementButton; // NUEVO: Bot\u00f3n para gesti\u00f3n de usuarios (RA3)
 
     private void Start()
     {
@@ -23,7 +24,11 @@ public class DashboardUI : MonoBehaviour
         {
             inventoryButton.onClick.AddListener(OnInventoryButtonClicked);
         }
-    }
+        // NUEVO: Conectar bot\u00f3n de gesti\u00f3n de usuarios (RA3)
+        if (userManagementButton != null)
+        {
+            userManagementButton.onClick.AddListener(OnUserManagementButtonClicked);
+        }    }
 
     private void OnLogoutButtonClicked()
     {
@@ -36,4 +41,8 @@ public class DashboardUI : MonoBehaviour
     {
         SceneManager.LoadScene("InventoryScene");
     }
-}
+    // NUEVO: M\u00e9todo para abrir gesti\u00f3n de usuarios (RA3)
+    private void OnUserManagementButtonClicked()
+    {
+        SceneManager.LoadScene("UserManagementScene");
+    }}

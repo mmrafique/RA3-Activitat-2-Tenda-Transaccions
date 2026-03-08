@@ -301,11 +301,10 @@ public class InventoryController : MonoBehaviour
     }
 
     /// <summary>
-    /// Vuelve a la escena anterior (Dashboard o Login)
+    /// Vuelve al Dashboard
     /// </summary>
     public void GoBack()
     {
-        // Puedes cambiar esto según tu estructura de escenas
-        SceneManager.LoadScene("LoginScene");
+        SceneManager.LoadScene("DashboardScene");
     }
 }

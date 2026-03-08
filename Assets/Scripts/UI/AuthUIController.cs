@@ -27,11 +27,13 @@ public class AuthUIController : MonoBehaviour
     [SerializeField] private GameObject errorPopupObject;
 
     private DatabaseManager dbManager;
+    private UserRepository userRepo;
     private ErrorPopup errorPopup;
 
     private void Start()
     {
         dbManager = DatabaseManager.Instance;
+        userRepo = dbManager.UserRepo; // Obtener repositorio ORM
         if (errorPopupObject != null)
         {
             errorPopup = errorPopupObject.GetComponent<ErrorPopup>();
@@ -74,14 +76,26 @@ public class AuthUIController : MonoBehaviour
             return;
         }
 
-        if (dbManager.LoginUser(u, p))
+        // Usar repositorio ORM con mensajes de error detallados
+        if (userRepo.LoginUser(u, p, out string errorMsg))
         {
-            PlayerPrefs.SetString("CurrentUser", u);
-            SceneManager.LoadScene("DashboardScene");
+            // Obtener el usuario para guardar también su ID
+            User loggedInUser = userRepo.GetUserByUsername(u);
+            if (loggedInUser != null)
+            {
+                PlayerPrefs.SetString("CurrentUser", u);
+                PlayerPrefs.SetInt("CurrentUserId", loggedInUser.UserId);
+                Debug.Log($"[AuthUIController] Login exitoso: {u} (ID: {loggedInUser.UserId})");
+                SceneManager.LoadScene("DashboardScene");
+            }
+            else
+            {
+                errorPopup.ShowError("Usuario no encontrado después del login");
+            }
         }
         else
         {
-            errorPopup.ShowError("Invalid username or password");
+            errorPopup.ShowError(errorMsg);
             loginPassword.text = string.Empty;
         }
     }
@@ -110,14 +124,15 @@ public class AuthUIController : MonoBehaviour
             return;
         }
 
-        if (dbManager.RegisterUser(u, p))
+        // Usar repositorio ORM con mensajes de error detallados
+        if (userRepo.RegisterUser(u, p, out string errorMsg))
         {
-            errorPopup.ShowError("Registration successful. Returning to login...");
+            errorPopup.ShowError("Registration successful! Returning to login...");
             Invoke(nameof(ShowLogin), 1.5f);
         }
         else
         {
-            errorPopup.ShowError("User already exists or error during registration");
+            errorPopup.ShowError(errorMsg);
         }
     }
 
