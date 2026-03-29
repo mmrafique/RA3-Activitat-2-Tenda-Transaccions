@@ -35,6 +35,16 @@ public class InventoryController : MonoBehaviour
     private List<Item> allItems;
     private int currentUserId;
 
+    private void OnEnable()
+    {
+        StoreUI.InventoryUpdated += OnStoreInventoryUpdated;
+    }
+
+    private void OnDisable()
+    {
+        StoreUI.InventoryUpdated -= OnStoreInventoryUpdated;
+    }
+
     void Start()
     {
         // Inicializar DAOs
@@ -306,5 +316,13 @@ public class InventoryController : MonoBehaviour
     public void GoBack()
     {
         SceneManager.LoadScene("DashboardScene");
+    }
+
+    private void OnStoreInventoryUpdated(int userId)
+    {
+        if (userId != currentUserId)
+            return;
+
+        LoadInventory();
     }
 }

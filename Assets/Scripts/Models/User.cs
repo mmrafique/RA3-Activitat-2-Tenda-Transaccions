@@ -18,10 +18,14 @@ public class User
     [Column("CreatedAt")]
     public DateTime CreatedAt { get; set; }
 
+    [Column("diners")]
+    public int Money { get; set; } = 100;
+
     // Constructor vacío requerido por ORM
     public User()
     {
         CreatedAt = DateTime.Now;
+        Money = 100;
     }
 
     // Constructor con parámetros para facilitar creación
@@ -30,10 +34,11 @@ public class User
         Username = username;
         Password = password;
         CreatedAt = DateTime.Now;
+        Money = 100;
     }
 
     public override string ToString()
     {
-        return $"User(ID={UserId}, Username={Username}, Created={CreatedAt:yyyy-MM-dd HH:mm})";
+        return $"User(ID={UserId}, Username={Username}, Money={Money}, Created={CreatedAt:yyyy-MM-dd HH:mm})";
     }
 }
